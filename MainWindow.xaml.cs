@@ -6,24 +6,42 @@ namespace TMWebStreaming
 {
     public partial class MainWindow : Window
     {
-        private Window _cleanOutputWindow;
-        private WebView2 _outputWebView;
+        private Window? _cleanOutputWindow;
+        private WebView2? _outputWebView;
 
         public MainWindow()
         {
             InitializeComponent();
         }
 
-        // 'START' பட்டனை அழுத்தும் போது இயங்கும் செயல்பாடு
+        private void BackButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (MainWebView?.CoreWebView2 != null && MainWebView.CoreWebView2.CanGoBack)
+                MainWebView.CoreWebView2.GoBack();
+        }
+
+        private void ForwardButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (MainWebView?.CoreWebView2 != null && MainWebView.CoreWebView2.CanGoForward)
+                MainWebView.CoreWebView2.GoForward();
+        }
+
+        private void GoButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.IsNullOrWhiteSpace(UrlTextBox.Text) && MainWebView?.CoreWebView2 != null)
+            {
+                string url = UrlTextBox.Text.Trim();
+                if (!url.StartsWith("http://") && !url.StartsWith("https://"))
+                    url = "https://" + url;
+
+                MainWebView.CoreWebView2.Navigate(url);
+            }
+        }
+
         private void StartStreaming_Click(object sender, RoutedEventArgs e)
         {
-            // 1. விஎம்யிக்ஸில் வீடியோவை கேமராவாக அனுப்ப, 
-            // முன்பே செட் செய்த Virtual Camera மென்பொருளை இயக்கவும்.
-            
-            // 2. சுத்தமான அவுட்புட் விண்டோவை உருவாக்கவும்
             CreateCleanOutputWindow();
 
-            // 3. மெயின் விண்டோவில் உள்ள URL-ஐ அவுட்புட் விண்டோவிற்கு அனுப்பவும்
             if (MainWebView?.CoreWebView2 != null && _outputWebView?.CoreWebView2 != null)
             {
                 string currentUrl = MainWebView.CoreWebView2.Source;
@@ -33,7 +51,6 @@ namespace TMWebStreaming
 
         private void CreateCleanOutputWindow()
         {
-            // ஏற்கனவே விண்டோ இருந்தால் அதைத் தவிர்க்கவும்
             if (_cleanOutputWindow != null) return;
 
             _cleanOutputWindow = new Window
@@ -41,7 +58,7 @@ namespace TMWebStreaming
                 Title = "TMWebStreaming - vMix Feed",
                 Width = 1280,
                 Height = 720,
-                WindowStyle = WindowStyle.None, // அட்ரஸ் பார், பார்டர்கள் இருக்காது
+                WindowStyle = WindowStyle.None,
                 Background = System.Windows.Media.Brushes.Black,
                 ShowInTaskbar = false
             };
@@ -54,11 +71,14 @@ namespace TMWebStreaming
                 Dispatcher.Invoke(() =>
                 {
                     _cleanOutputWindow.Show();
+                    if (MainWebView?.CoreWebView2 != null)
+                    {
+                        _outputWebView.CoreWebView2.Navigate(MainWebView.CoreWebView2.Source);
+                    }
                 });
             });
         }
 
-        // விண்டோவை மூட
         private void StopStreaming_Click(object sender, RoutedEventArgs e)
         {
             if (_cleanOutputWindow != null)
