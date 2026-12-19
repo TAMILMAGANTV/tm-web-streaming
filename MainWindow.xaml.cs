@@ -1,8 +1,8 @@
 using System;
 using System.Windows;
 using Microsoft.Web.WebView2.Wpf;
-using DirectShowLib; // DirectShow Virtual Camera-விற்காக
-using NAudio.Wave;    // ஆடியோ கேப்சர் செய்ய
+using DirectShowLib;
+using NAudio.Wave;
 
 namespace TMWebStreaming
 {
@@ -17,13 +17,35 @@ namespace TMWebStreaming
             InitializeComponent();
         }
 
-        // 'START' பட்டனை அழுத்தும் போது இயங்கும் செயல்பாடு
+        // விடுபட்ட 3 பட்டன் கோடுகள்
+        private void BackButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (MainWebView?.CoreWebView2 != null && MainWebView.CoreWebView2.CanGoBack)
+                MainWebView.CoreWebView2.GoBack();
+        }
+
+        private void ForwardButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (MainWebView?.CoreWebView2 != null && MainWebView.CoreWebView2.CanGoForward)
+                MainWebView.CoreWebView2.GoForward();
+        }
+
+        private void GoButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.IsNullOrWhiteSpace(UrlTextBox.Text) && MainWebView?.CoreWebView2 != null)
+            {
+                string url = UrlTextBox.Text.Trim();
+                if (!url.StartsWith("http://") && !url.StartsWith("https://"))
+                    url = "https://" + url;
+
+                MainWebView.CoreWebView2.Navigate(url);
+            }
+        }
+
+        // 'Start Feed' பட்டனை அழுத்தும் போது இயங்கும் செயல்பாடு
         private void StartStreaming_Click(object sender, RoutedEventArgs e)
         {
-            // 1. விவிஎம்யிக்ஸில் ஆடியோ சரியாகச் செல்ல 'Virtual Cable'-ஐ இயக்குகிறது
             StartAudioLoopback();
-
-            // 2. வீடியோவிற்கான சுத்தமான அவுட்புட் விண்டோவை உருவாக்குகிறது
             CreateCleanOutputWindow();
         }
 
@@ -33,9 +55,9 @@ namespace TMWebStreaming
             {
                 if (_audioCapture != null) return;
 
-                // கணினியில் ஓடும் ஒலியைப் பிடித்து Virtual Cable-க்கு அனுப்பும்
+                // சரிசெய்யப்பட்டது: StartWithConfigurableBuffer என்பதற்குப் பதிலாக StartRecording()
                 _audioCapture = new WasapiLoopbackCapture();
-                _audioCapture.StartWithConfigurableBuffer(100, 100);
+                _audioCapture.StartRecording();
             }
             catch (Exception ex)
             {
@@ -56,7 +78,8 @@ namespace TMWebStreaming
                 Title = "TMWebStreaming - vMix Feed",
                 Width = 1280,
                 Height = 720,
-                WindowStyle = WindowStyle.None,
+                // சரிசெய்யப்பட்டது: System.Windows.WindowStyle.None
+                WindowStyle = System.Windows.WindowStyle.None,
                 Background = System.Windows.Media.Brushes.Black,
                 ShowInTaskbar = false
             };
@@ -78,9 +101,9 @@ namespace TMWebStreaming
             });
         }
 
+        // 'Stop Feed' பட்டனை அழுத்தும் போது இயங்கும் செயல்பாடு
         private void StopStreaming_Click(object sender, RoutedEventArgs e)
         {
-            // ஆடியோ மற்றும் வீடியோ இரண்டையும் நிறுத்துகிறது
             if (_audioCapture != null)
             {
                 _audioCapture.StopRecording();
